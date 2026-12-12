@@ -325,7 +325,15 @@ jobs:
           # only offers its in-browser conflict editor for a branch that still
           # has to be merged into the base, so the upstream commits are pushed
           # untouched and every conflict is resolved on the pull request page.
-          git checkout -B sync/upstream upstream/main
+          #
+          # Stay on main rather than creating sync/upstream here.
+          # create-pull-request resets the branch HEAD is on to
+          # `origin/<that branch>`, and origin/sync/upstream only exists while a
+          # previous pull request is still open: `delete-branch` removes it once
+          # that pull request is merged, after which the reset dies with
+          # "ambiguous argument 'origin/sync/upstream'".  main always has its
+          # remote-tracking ref, and the action creates sync/upstream itself.
+          git reset --hard upstream/main
 
           # Take the fork's own workflows back from main.  They must never come
           # from upstream, and with the same content on both sides they cannot
@@ -375,8 +383,9 @@ jobs:
         if: steps.prepare-pr.outputs.create_pr == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
-          # The step above leaves HEAD on sync/upstream, so the base branch
-          # cannot be inferred from the checked out branch.
+          # The step above leaves HEAD on main with the upstream commits on top;
+          # the action turns that into sync/upstream, which must differ from the
+          # base branch or it refuses to open the pull request.
           base: main
           branch: sync/upstream
           delete-branch: true
