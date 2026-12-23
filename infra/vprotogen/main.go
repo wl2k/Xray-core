@@ -135,13 +135,6 @@ func main() {
 		fmt.Println("Walk error:", err)
 		os.Exit(1)
 	}
-	if len(protoFiles) == 0 {
-		if isCheck && pbCount > 0 {
-			fmt.Fprintf(os.Stderr, "Found %d .pb.go files without any .proto files. Remove these orphaned files.\n", pbCount)
-			os.Exit(1)
-		}
-		return
-	}
 
 	compiler := protocompile.Compiler{
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{
@@ -230,7 +223,6 @@ func main() {
 				}
 			}
 		}
-		fmt.Println("All Protobuf generated file check has been passed.")
 	}
 
 	if isCheck {
