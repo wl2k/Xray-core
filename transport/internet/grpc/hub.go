@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	goreality "github.com/xtls/reality"
+	goreality "github.com/wl2k/reality"
 	xctx "github.com/xtls/xray-core/common/ctx"
 	"github.com/xtls/xray-core/common/errors"
 	"github.com/xtls/xray-core/common/net"
