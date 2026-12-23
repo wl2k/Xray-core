@@ -7,10 +7,9 @@ on:
   push:
     tags:
       - v*
-  # The sync workflow strips .github/workflows from the tags it mirrors, and
-  # GitHub only reads workflow files from the pushed ref, so pushing such a
-  # tag can never start this workflow.  The sync dispatches it explicitly
-  # instead, passing the tag to build.
+  # Tags pushed by the sync workflow use GITHUB_TOKEN, which never starts
+  # another workflow run, so the sync dispatches this workflow explicitly and
+  # passes the tag to build.
   workflow_dispatch:
     inputs:
       tag:

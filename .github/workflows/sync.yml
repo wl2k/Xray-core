@@ -205,15 +205,13 @@ jobs:
         if: steps.merge.outputs.conflict == 'false'
         run: git push origin HEAD:main
 
-      - name: Remove workflows from tag histories
+      - name: Create tags on main
         # Tags do not depend on the merge: run this even when the fork is
         # already up to date, otherwise a tag that a ruleset rejected is never
         # retried and stays missing forever.
         if: steps.merge.outputs.conflict != 'true'
         run: |
-          python3 -m pip install --disable-pip-version-check git-filter-repo
-
-          # Only new tags are rewritten. Re-pointing a tag that is already
+          # Only new tags are created. Re-pointing a tag that is already
           # published would rewrite published history and start a build for
           # every release that exists.
           git ls-remote --tags --refs origin \
@@ -237,25 +235,18 @@ jobs:
           echo 'New tags:'
           sed 's/^/  /' "$RUNNER_TEMP/new-tags.txt"
 
-          # Fetch exactly the tags that are missing locally.
-          git fetch upstream \
-            $(sed -E 's|(.+)|+refs/tags/\1:refs/tags/\1|' "$RUNNER_TEMP/new-tags.txt")
-
-          # `--refs refs/tags/*` matches nothing: git does not expand globs in
-          # revision arguments, so the refs have to be listed explicitly.
-          git filter-repo --force \
-            --refs $(sed 's|^|refs/tags/|' "$RUNNER_TEMP/new-tags.txt") \
-            --path .github/workflows/ \
-            --invert-paths
-
+          # Tag this fork's code, not the upstream tag commit.  The upstream
+          # commit still requires github.com/xtls/reality and lacks every other
+          # change of this fork, so a release built from it would not be this
+          # fork at all.  main already contains the upstream release (the merge
+          # above applied it), and its commit is already on the remote, so
+          # pushing a tag for it does not push any commit that touches
+          # .github/workflows either.
           while read -r tag; do
-            if [ -n "$(git ls-tree -r --name-only "refs/tags/$tag" -- .github/workflows)" ]; then
-              echo "::error::Workflow files remain in $tag"
-              exit 1
-            fi
+            git tag -f "$tag" HEAD
           done < "$RUNNER_TEMP/new-tags.txt"
 
-      - name: Push sanitized tags
+      - name: Push tags
         if: steps.merge.outputs.conflict != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -295,10 +286,8 @@ jobs:
             exit 1
           done < "$RUNNER_TEMP/new-tags.txt"
 
-          # These tags carry no .github/workflows (the step above strips them)
-          # and GitHub only reads workflow files from the pushed ref, so the
-          # push itself can never start release.yml.  A push made with
-          # GITHUB_TOKEN would not start another workflow either.  Dispatch it
+          # A push made with GITHUB_TOKEN does not start another workflow, so
+          # the tag push can never trigger release.yml by itself.  Dispatch it
           # explicitly from main and pass the tag along.
           if [ ! -s "$PUSHED" ]; then
             exit 0
