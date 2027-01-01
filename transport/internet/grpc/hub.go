@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	goreality "github.com/xtls/reality"
+	goreality "github.com/wl2k/reality"
 	"github.com/xtls/xray-core/common/buf"
 	"github.com/xtls/xray-core/common/bytespool"
 	xctx "github.com/xtls/xray-core/common/ctx"
